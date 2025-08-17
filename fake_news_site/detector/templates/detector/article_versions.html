@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}Versions de l'article - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% csrf_token %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'detector:history' %}">Historique</a></li>
+                    <li class="breadcrumb-item active">Versions de l'article</li>
+                </ol>
+            </nav>
+            
+            <h1 class="h2 mb-3">
+                <i class="fas fa-history me-2"></i>Versions de l'article
+            </h1>
+            <p class="text-muted">{{ total_versions }} version{{ total_versions|pluralize }} de prédiction pour cet article</p>
+
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Historique des versions :</strong>
+                Cette page montre l'évolution de votre article à travers ses différentes modifications.
+                Chaque version conserve les entrées originales (titre, contenu, image) utilisées pour la prédiction.
+            </div>
+        </div>
+    </div>
+
+    <!-- Article Info -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-newspaper me-2"></i>{{ article.title }}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if article.content %}
+                    <p class="card-text">{{ article.content|truncatewords:50 }}</p>
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <strong>Type de contenu :</strong> {{ article.content_type|title }}
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <strong>Créé le :</strong> {{ article.created_at|date:"d/m/Y à H:i" }}
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <a href="{% url 'detector:detail' pk=article.pk %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>Voir l'article complet
+                        </a>
+                        <a href="{% url 'detector:edit' pk=article.pk %}" class="btn btn-warning btn-sm">
+                            <i class="fas fa-edit me-1"></i>Modifier l'article
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Versions List -->
+    <div class="row">
+        <div class="col-12">
+            {% if page_obj %}
+            {% for prediction in page_obj %}
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="d-flex align-items-center mb-2">
+                                <h6 class="mb-0 me-3">
+                                    Version {{ forloop.counter }}
+                                    {% if forloop.first %}
+                                    <span class="badge bg-primary ms-2">Dernière</span>
+                                    {% endif %}
+                                </h6>
+                                <span class="badge bg-{% if prediction.is_fake %}danger{% else %}success{% endif %}">
+                                    {% if prediction.is_fake %}
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Fake News
+                                    {% else %}
+                                    <i class="fas fa-check-circle me-1"></i>Information Vraie
+                                    {% endif %}
+                                </span>
+                                <span class="badge bg-info ms-2">
+                                    {{ prediction.version_content_type|title }}
+                                </span>
+                            </div>
+
+                            <!-- Version Content -->
+                            <div class="version-content mb-3">
+                                <div class="card border-light">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-title text-primary">{{ prediction.article_title_snapshot }}</h6>
+
+                                        {% if prediction.article_content_snapshot %}
+                                        <p class="card-text small text-muted mb-2">
+                                            {{ prediction.article_content_snapshot|truncatewords:30 }}
+                                        </p>
+                                        {% endif %}
+
+                                        {% if prediction.article_image_snapshot %}
+                                        <div class="mb-2">
+                                            <img src="{{ prediction.article_image_snapshot.url }}"
+                                                 alt="Image de la version"
+                                                 class="img-thumbnail"
+                                                 style="max-width: 150px; max-height: 100px;">
+                                        </div>
+                                        {% endif %}
+
+                                        <div class="d-flex align-items-center">
+                                            <small class="text-muted me-3">
+                                                <i class="fas fa-tag me-1"></i>Type:
+                                                {% if prediction.version_content_type == 'multimodal' %}
+                                                    Titre + Contenu + Image
+                                                {% elif prediction.version_content_type == 'image_title' %}
+                                                    Titre + Image
+                                                {% elif prediction.version_content_type == 'text' %}
+                                                    Titre + Contenu
+                                                {% elif prediction.version_content_type == 'title_only' %}
+                                                    Titre seulement
+                                                {% else %}
+                                                    Non défini
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-muted small mb-2">
+                                <i class="fas fa-calendar me-1"></i>{{ prediction.created_at|date:"d/m/Y à H:i" }}
+                                {% if prediction.processing_time %}
+                                <span class="ms-3">
+                                    <i class="fas fa-clock me-1"></i>{{ prediction.processing_time|floatformat:2 }}s
+                                </span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Feedback if exists -->
+                            {% if prediction.feedbacks.exists %}
+                            <div class="mt-2">
+                                {% for feedback in prediction.feedbacks.all %}
+                                <div class="d-flex align-items-center">
+                                    <span class="text-warning me-2">
+                                        {% for i in "12345" %}
+                                        <i class="fas fa-star{% if forloop.counter > feedback.satisfaction_score %} text-muted{% endif %}"></i>
+                                        {% endfor %}
+                                    </span>
+                                    <small class="text-muted">
+                                        {{ feedback.accuracy_label }}
+                                        {% if feedback.comments %}
+                                        - {{ feedback.comments|truncatewords:10 }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 text-md-end">
+                            <div class="mb-2">
+                                <div class="display-6 fw-bold {% if prediction.is_fake %}text-danger{% else %}text-success{% endif %}">
+                                    {{ prediction.confidence_percentage|floatformat:1 }}%
+                                </div>
+                                <small class="text-muted">Confiance</small>
+                            </div>
+
+                            <div class="text-center mb-2">
+                                {% if forloop.first %}
+                                <span class="badge bg-primary">Version actuelle</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Version {{ forloop.counter }}</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="text-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    {{ prediction.created_at|date:"d/m/Y" }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Pagination des versions">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                <h4>Aucune version trouvée</h4>
+                <p class="text-muted">Il n'y a aucune version de prédiction pour cet article.</p>
+                <a href="{% url 'detector:history' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour à l'historique
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Version deletion functionality removed for simplicity
+</script>
+{% endblock %}

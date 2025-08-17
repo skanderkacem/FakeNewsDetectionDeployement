@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}Entraînement du modèle - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-brain me-2"></i>Entraînement du modèle
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Fonctionnalité expérimentale :</strong> 
+                        Cette fonctionnalité permet d'uploader un dataset pour améliorer le modèle. 
+                        L'entraînement sera planifié et exécuté en arrière-plan.
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label for="{{ form.dataset_file.id_for_label }}" class="form-label">
+                                <i class="fas fa-database me-1"></i>{{ form.dataset_file.label }} <span class="text-danger">*</span>
+                            </label>
+                            
+                            <div class="file-upload-area" id="fileUploadArea">
+                                <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                                <h5>Glissez-déposez votre dataset ici</h5>
+                                <p class="text-muted">ou cliquez pour sélectionner un fichier</p>
+                                {{ form.dataset_file }}
+                                <div class="mt-2">
+                                    <small class="text-muted">Formats supportés: CSV, JSON, Excel (max 100MB)</small>
+                                </div>
+                            </div>
+                            
+                            {% if form.dataset_file.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.dataset_file.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">{{ form.dataset_file.help_text }}</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h6>Format du dataset requis :</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Colonne</th>
+                                            <th>Type</th>
+                                            <th>Description</th>
+                                            <th>Obligatoire</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>title</code></td>
+                                            <td>String</td>
+                                            <td>Titre de l'article</td>
+                                            <td><span class="badge bg-danger">Oui</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>content</code></td>
+                                            <td>String</td>
+                                            <td>Contenu de l'article</td>
+                                            <td><span class="badge bg-secondary">Non</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>image_path</code></td>
+                                            <td>String</td>
+                                            <td>Chemin vers l'image</td>
+                                            <td><span class="badge bg-secondary">Non</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>label</code></td>
+                                            <td>Integer</td>
+                                            <td>0 = Vrai, 1 = Fake</td>
+                                            <td><span class="badge bg-danger">Oui</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="fas fa-upload me-2"></i>Uploader et planifier l'entraînement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Cards -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clock fa-2x text-primary mb-3"></i>
+                            <h6>Temps d'entraînement</h6>
+                            <p class="text-muted small">
+                                L'entraînement peut prendre plusieurs heures selon la taille du dataset.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-line fa-2x text-success mb-3"></i>
+                            <h6>Amélioration continue</h6>
+                            <p class="text-muted small">
+                                Chaque entraînement améliore la précision du modèle de détection.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('{{ form.dataset_file.id_for_label }}');
+    const fileUploadArea = document.getElementById('fileUploadArea');
+
+    // File upload area click
+    fileUploadArea.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    // Drag and drop
+    fileUploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        fileUploadArea.classList.add('dragover');
+    });
+
+    fileUploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        fileUploadArea.classList.remove('dragover');
+    });
+
+    fileUploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        fileUploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            updateFileInfo(files[0]);
+        }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+            updateFileInfo(e.target.files[0]);
+        }
+    });
+
+    function updateFileInfo(file) {
+        const fileInfo = document.createElement('div');
+        fileInfo.className = 'mt-3 p-3 bg-light rounded';
+        fileInfo.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-file me-2"></i>
+                    <strong>${file.name}</strong>
+                    <small class="text-muted ms-2">(${(file.size / 1024 / 1024).toFixed(2)} MB)</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.parentElement.parentElement.remove(); fileInput.value = '';">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `;
+        
+        // Remove existing file info
+        const existingInfo = fileUploadArea.querySelector('.mt-3');
+        if (existingInfo) {
+            existingInfo.remove();
+        }
+        
+        fileUploadArea.appendChild(fileInfo);
+    }
+});
+</script>
+{% endblock %}

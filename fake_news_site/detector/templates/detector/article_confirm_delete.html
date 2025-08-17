@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Supprimer l'article - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Confirmer la suppression
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-warning me-2"></i>
+                        <strong>Attention :</strong> Cette action est irréversible. 
+                        L'article et toutes ses prédictions seront définitivement supprimés.
+                    </div>
+
+                    <!-- Article Preview -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Article à supprimer</h6>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title">{{ article.title }}</h5>
+                            
+                            {% if article.image %}
+                            <div class="mb-3 text-center">
+                                <img src="{{ article.image.url }}" alt="Image de l'article" 
+                                     class="img-thumbnail" style="max-width: 200px; max-height: 150px;">
+                            </div>
+                            {% endif %}
+                            
+                            {% if article.content %}
+                            <p class="card-text">{{ article.content|truncatewords:30 }}</p>
+                            {% endif %}
+                            
+                            <div class="row text-muted small">
+                                <div class="col-md-6">
+                                    <i class="fas fa-calendar me-1"></i>{{ article.created_at|date:"d/m/Y" }}
+                                </div>
+                                <div class="col-md-6">
+                                    <i class="fas fa-chart-line me-1"></i>{{ article.predictions.count }} prédiction{{ article.predictions.count|pluralize }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confirmation Form -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                                <label class="form-check-label" for="confirmDelete">
+                                    Je comprends que cette action est irréversible
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-danger btn-lg" id="deleteBtn" disabled>
+                                        <i class="fas fa-trash me-2"></i>Supprimer définitivement
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-grid">
+                                    <a href="{% url 'detector:detail' pk=article.pk %}" class="btn btn-outline-secondary btn-lg">
+                                        <i class="fas fa-times me-2"></i>Annuler
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Warning Info -->
+            <div class="card mt-4 border-warning">
+                <div class="card-body">
+                    <h6 class="card-title text-warning">
+                        <i class="fas fa-info-circle me-2"></i>Que va-t-il se passer ?
+                    </h6>
+                    <ul class="mb-0">
+                        <li>L'article sera définitivement supprimé</li>
+                        <li>Toutes les prédictions associées seront supprimées</li>
+                        <li>Les fichiers images seront supprimés du serveur</li>
+                        <li>Cette action ne peut pas être annulée</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmCheckbox = document.getElementById('confirmDelete');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    confirmCheckbox.addEventListener('change', function() {
+        deleteBtn.disabled = !this.checked;
+        
+        if (this.checked) {
+            deleteBtn.classList.remove('btn-secondary');
+            deleteBtn.classList.add('btn-danger');
+        } else {
+            deleteBtn.classList.remove('btn-danger');
+            deleteBtn.classList.add('btn-secondary');
+        }
+    });
+
+    // Add confirmation on submit
+    deleteBtn.addEventListener('click', function(e) {
+        if (!confirm('Êtes-vous absolument sûr de vouloir supprimer cet article ?')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

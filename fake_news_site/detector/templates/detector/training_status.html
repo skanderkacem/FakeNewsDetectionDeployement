@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}Statut d'entraînement - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-tasks me-2"></i>Statut d'entraînement
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6>ID de la tâche :</h6>
+                            <code>{{ training_job.id }}</code>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Créé le :</h6>
+                            <span>{{ training_job.created_at|date:"d/m/Y à H:i" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Card -->
+                    <div class="card mb-4 {% if training_job.status == 'completed' %}border-success{% elif training_job.status == 'failed' %}border-danger{% elif training_job.status == 'running' %}border-warning{% else %}border-secondary{% endif %}">
+                        <div class="card-body text-center">
+                            {% if training_job.status == 'pending' %}
+                            <i class="fas fa-clock fa-3x text-secondary mb-3"></i>
+                            <h5 class="text-secondary">En attente</h5>
+                            <p class="text-muted">L'entraînement sera démarré prochainement.</p>
+                            {% elif training_job.status == 'running' %}
+                            <i class="fas fa-spinner fa-spin fa-3x text-warning mb-3"></i>
+                            <h5 class="text-warning">En cours d'exécution</h5>
+                            <p class="text-muted">L'entraînement est en cours...</p>
+                            {% elif training_job.status == 'completed' %}
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5 class="text-success">Terminé</h5>
+                            <p class="text-muted">L'entraînement s'est terminé avec succès.</p>
+                            {% elif training_job.status == 'failed' %}
+                            <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                            <h5 class="text-danger">Échoué</h5>
+                            <p class="text-muted">L'entraînement a échoué. Consultez les logs pour plus de détails.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Progression</span>
+                            <span>{{ training_job.progress }}%</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar {% if training_job.status == 'completed' %}bg-success{% elif training_job.status == 'failed' %}bg-danger{% elif training_job.status == 'running' %}bg-warning{% else %}bg-secondary{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ training_job.progress }}%"
+                                 aria-valuenow="{{ training_job.progress }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="mb-4">
+                        <h6>Chronologie :</h6>
+                        <div class="timeline">
+                            <div class="timeline-item completed">
+                                <div class="timeline-marker bg-success">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6>Dataset uploadé</h6>
+                                    <small class="text-muted">{{ training_job.created_at|date:"d/m/Y à H:i" }}</small>
+                                </div>
+                            </div>
+                            
+                            {% if training_job.started_at %}
+                            <div class="timeline-item completed">
+                                <div class="timeline-marker bg-warning">
+                                    <i class="fas fa-play"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6>Entraînement démarré</h6>
+                                    <small class="text-muted">{{ training_job.started_at|date:"d/m/Y à H:i" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if training_job.completed_at %}
+                            <div class="timeline-item completed">
+                                <div class="timeline-marker {% if training_job.status == 'completed' %}bg-success{% else %}bg-danger{% endif %}">
+                                    <i class="fas {% if training_job.status == 'completed' %}fa-check{% else %}fa-times{% endif %}"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <h6>Entraînement {% if training_job.status == 'completed' %}terminé{% else %}échoué{% endif %}</h6>
+                                    <small class="text-muted">{{ training_job.completed_at|date:"d/m/Y à H:i" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Dataset Info -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6>Informations du dataset :</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Fichier :</strong> {{ training_job.dataset_file.name|default:"N/A" }}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Taille :</strong> 
+                                    {% if training_job.dataset_file %}
+                                    {{ training_job.dataset_file.size|filesizeformat }}
+                                    {% else %}
+                                    N/A
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Log File -->
+                    {% if training_job.log_file %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-file-alt me-2"></i>Logs d'entraînement
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <a href="{{ training_job.log_file.url }}" class="btn btn-outline-primary" target="_blank">
+                                <i class="fas fa-download me-2"></i>Télécharger les logs
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Actions -->
+                    <div class="mt-4">
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                            <button class="btn btn-primary" onclick="location.reload()">
+                                <i class="fas fa-sync me-2"></i>Actualiser
+                            </button>
+                            <a href="{% url 'detector:training_upload' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-plus me-2"></i>Nouvel entraînement
+                            </a>
+                            <a href="{% url 'core:dashboard' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-home me-2"></i>Retour au dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -22px;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+}
+
+.timeline-content h6 {
+    margin-bottom: 5px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh if training is in progress
+{% if training_job.status == 'running' or training_job.status == 'pending' %}
+setTimeout(function() {
+    location.reload();
+}, 30000); // Refresh every 30 seconds
+{% endif %}
+</script>
+{% endblock %}

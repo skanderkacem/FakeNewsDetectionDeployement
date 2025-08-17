@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+
+{% block title %}Historique des prédictions - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% csrf_token %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h2 mb-3">
+                <i class="fas fa-history me-2"></i>Historique des prédictions
+            </h1>
+            <p class="text-muted">Consultez l'historique de vos analyses de fake news</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ total_predictions }}</h4>
+                            <p class="mb-0">Total analyses</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ fake_predictions }}</h4>
+                            <p class="mb-0">Fake News détectées</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ real_predictions }}</h4>
+                            <p class="mb-0">Vraies informations</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" name="search" 
+                                       value="{{ search_query }}" 
+                                       placeholder="Rechercher dans les titres...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="filter" class="form-select">
+                                <option value="all" {% if filter_type == 'all' %}selected{% endif %}>Toutes les prédictions</option>
+                                <option value="fake" {% if filter_type == 'fake' %}selected{% endif %}>Fake News seulement</option>
+                                <option value="real" {% if filter_type == 'real' %}selected{% endif %}>Vraies infos seulement</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-grid gap-2 d-md-flex">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter me-1"></i>Filtrer
+                                </button>
+                                <a href="{% url 'detector:history' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times me-1"></i>Effacer
+                                </a>
+
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Predictions List -->
+    <div class="row">
+        <div class="col-12">
+            {% if page_obj %}
+            {% for prediction in page_obj %}
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="mb-2">
+                                <a href="{% url 'detector:detail' pk=prediction.article.pk %}" class="text-decoration-none">
+                                    {{ prediction.article.title }}
+                                </a>
+                            </h5>
+                            <div class="mb-2">
+                                <span class="badge bg-{% if prediction.is_fake %}danger{% else %}success{% endif %} me-2">
+                                    {% if prediction.is_fake %}
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Fake News
+                                    {% else %}
+                                    <i class="fas fa-check-circle me-1"></i>Information Vraie
+                                    {% endif %}
+                                </span>
+                                <span class="badge bg-secondary">
+                                    Confiance: {{ prediction.confidence_percentage|floatformat:1 }}%
+                                </span>
+                                <span class="badge bg-info">
+                                    {{ prediction.version_content_type|title }}
+                                </span>
+                            </div>
+                            <div class="text-muted small">
+                                <i class="fas fa-calendar me-1"></i>{{ prediction.created_at|date:"d/m/Y à H:i" }}
+                                {% if prediction.processing_time %}
+                                <span class="ms-3">
+                                    <i class="fas fa-clock me-1"></i>{{ prediction.processing_time|floatformat:2 }}s
+                                </span>
+                                {% endif %}
+                                {% if prediction.version_count %}
+                                <span class="ms-3 text-info">
+                                    <i class="fas fa-history me-1"></i>{{ prediction.version_count }} version{{ prediction.version_count|pluralize }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <div class="mb-2">
+                                <div class="display-6 fw-bold {% if prediction.is_fake %}text-danger{% else %}text-success{% endif %}">
+                                    {{ prediction.confidence_percentage|floatformat:1 }}%
+                                </div>
+                                <small class="text-muted">Confiance</small>
+                            </div>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'detector:detail' pk=prediction.article.pk %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-eye me-1"></i>Voir
+                                </a>
+                                {% if prediction.version_count > 1 %}
+                                <a href="{% url 'detector:article_versions' pk=prediction.article.pk %}" class="btn btn-outline-info btn-sm">
+                                    <i class="fas fa-history me-1"></i>Versions ({{ prediction.version_count }})
+                                </a>
+                                {% endif %}
+                                <a href="{% url 'detector:edit' pk=prediction.article.pk %}" class="btn btn-outline-warning btn-sm">
+                                    <i class="fas fa-edit me-1"></i>Modifier
+                                </a>
+                                <button class="btn btn-outline-danger btn-sm" onclick="quickDeleteArticle('{{ prediction.article.pk }}', '{{ prediction.article.title|escapejs }}')">
+                                    <i class="fas fa-trash me-1"></i>Supprimer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Confidence Bar -->
+                    <div class="mt-3">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-{% if prediction.is_fake %}danger{% else %}success{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ prediction.confidence_percentage }}%"
+                                 aria-valuenow="{{ prediction.confidence_percentage }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Pagination des prédictions" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if filter_type != 'all' %}&filter={{ filter_type }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if filter_type != 'all' %}&filter={{ filter_type }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if filter_type != 'all' %}&filter={{ filter_type }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if filter_type != 'all' %}&filter={{ filter_type }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Aucune prédiction trouvée</h5>
+                    {% if search_query or filter_type != 'all' %}
+                    <p class="text-muted">Aucun résultat pour vos critères de recherche.</p>
+                    <a href="{% url 'detector:history' %}" class="btn btn-outline-primary me-2">
+                        Voir toutes les prédictions
+                    </a>
+                    {% else %}
+                    <p class="text-muted">Vous n'avez pas encore fait d'analyse.</p>
+                    {% endif %}
+                    <a href="{% url 'detector:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Faire ma première analyse
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Chargement...</span>
+                </div>
+                <h5>Nouvelle analyse en cours...</h5>
+                <p class="text-muted">Veuillez patienter...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+
+// Reanalyze function removed for simplicity
+
+function quickDeleteArticle(articleId, articleTitle) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer l'article "${articleTitle}" ? Cette action est irréversible.`)) {
+        // Redirect to delete page instead of AJAX
+        window.location.href = `/detector/article/${articleId}/delete/`;
+    }
+}
+
+// Selection functionality removed for simplicity
+</script>
+{% endblock %}
